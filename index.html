@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foundey fulfillment queue | Matheus Policarpo</title>
+<meta name="description" content="Case study: a redesign of a fulfillment dashboard into one ordered queue for workers and one team view for managers, with a clickable prototype. By Matheus Policarpo, Product Designer.">
+<link rel="stylesheet" href="./fonts.css">
+<link rel="preload" href="./public-sans-latin-600.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+:root{
+  /* layout idea: one editorial column, role colour only on Worker (blue) and Manager (violet) */
+  --bg:#FBFBFD;--surface:#FFFFFF;--ink:#0F172A;--muted:#475569;--line:#E2E8F0;--soft:#F1F5F9;
+  --worker:#1D4ED8;--worker-soft:#E8EEFF;--manager:#6D28D9;--manager-soft:#F0E9FE;--amber:#B45309;
+  --pad:clamp(16px,4vw,32px);--gap:24px;--gap-s:12px;--gap-l:48px;--section:clamp(48px,8vw,96px);
+  --r:12px;--r-s:8px;--max:1120px;--read:68ch;
+  --font:'Public Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+.wrap{max-width:var(--max);margin:0 auto;padding-inline:var(--pad)}
+h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,64px);font-weight:700}
+h2{font-size:clamp(26px,3.6vw,40px);font-weight:700}
+h3{font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+p{margin:0;text-wrap:pretty}
+.read{max-width:var(--read)}
+.eyebrow{font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+:focus-visible{outline:3px solid #93B4FF;outline-offset:3px;border-radius:4px}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:var(--r-s);border:1.5px solid var(--ink);background:var(--ink);color:#fff;font:600 16px var(--font);text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#1E293B}
+.btn.ghost{background:transparent;color:var(--ink)}.btn.ghost:hover{background:var(--soft)}
+.btn.blue{background:var(--worker);border-color:var(--worker)}.btn.blue:hover{background:#1A44BD}
+/* header */
+.top{position:sticky;top:0;z-index:20;background:rgba(251,251,253,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:var(--gap);min-height:64px;flex-wrap:wrap;padding-block:8px}
+.brand{font-weight:700;text-decoration:none;letter-spacing:-.01em}
+.nav{display:flex;gap:var(--gap);margin-left:auto;align-items:center;flex-wrap:wrap}
+.nav a{text-decoration:none;font-weight:500;font-size:15px;color:var(--muted);padding:8px 0}
+.nav a:hover{color:var(--ink)}
+.nav .btn{min-height:44px;padding:0 16px;font-size:15px;color:#fff}
+/* hero */
+.hero{padding-block:clamp(40px,7vw,88px) var(--section)}
+.hero .wrap{display:flex;flex-direction:column;gap:var(--gap)}
+.hero h1{max-width:20ch}
+.lead{font-size:clamp(18px,2vw,22px);line-height:1.5;color:var(--muted);max-width:var(--read)}
+.cta{display:flex;gap:var(--gap-s);flex-wrap:wrap}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--gap);margin:var(--gap-s) 0 0;padding:var(--gap) 0 0;border-top:1px solid var(--line)}
+.facts dt{font-size:14px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.facts dd{margin:0;font-weight:500}
+.note{font-size:14px;color:var(--muted)}
+/* sections */
+section.s{padding-block:var(--section);border-top:1px solid var(--line)}
+section.s>.wrap{display:flex;flex-direction:column;gap:var(--gap-l)}
+.head{display:flex;flex-direction:column;gap:var(--gap-s)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:var(--gap)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:var(--gap);display:flex;flex-direction:column;gap:var(--gap-s)}
+.card ul,.list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.card .k{font-size:14px;font-weight:600;color:var(--muted)}
+/* role tabs */
+.tabs{display:inline-flex;gap:8px;padding:4px;background:var(--soft);border-radius:var(--r);align-self:flex-start;flex-wrap:wrap}
+.tab{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border:0;border-radius:var(--r-s);background:transparent;font:600 16px var(--font);color:var(--muted);cursor:pointer}
+.tab[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.15)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.badge{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:4px 12px;border-radius:999px;align-self:flex-start}
+.badge.w{background:var(--worker-soft);color:var(--worker)}.badge.m{background:var(--manager-soft);color:var(--manager)}
+.panel{display:flex;flex-direction:column;gap:var(--gap-l)}
+.panel[hidden]{display:none}
+.panel.w .card{border-top:4px solid var(--worker)}.panel.m .card{border-top:4px solid var(--manager)}
+.block{display:flex;flex-direction:column;gap:var(--gap)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:var(--gap)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--gap)}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+figure img{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+figcaption{font-size:14px;color:var(--muted)}
+/* prototype */
+.proto-bar{display:flex;gap:var(--gap-s);align-items:center;flex-wrap:wrap}
+.proto-bar .sp{flex:1 1 0}
+.seg{display:inline-flex;padding:4px;gap:4px;background:var(--soft);border-radius:var(--r)}
+.seg button{min-height:44px;padding:0 16px;border:0;border-radius:var(--r-s);background:transparent;font:600 15px var(--font);color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.15)}
+.frame{width:100%;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#E2E6EE;aspect-ratio:4/3}
+.frame.m{aspect-ratio:8/5}
+.frame iframe{width:100%;height:100%;border:0;display:block}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:var(--gap)}
+.how h3{margin-bottom:8px}
+.how .list{font-size:16px}
+.amber{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #F59E0B;vertical-align:middle}
+kbd{font:600 14px var(--font);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+/* footer */
+footer{background:var(--ink);color:#E2E8F0;padding-block:var(--section)}
+footer .wrap{display:flex;flex-direction:column;gap:var(--gap-l)}
+footer h2{color:#fff;max-width:22ch}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:var(--gap)}
+.links div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.links span{font-size:14px;color:#94A3B8}
+.links a,.links p{color:#fff;font-weight:500;overflow-wrap:anywhere}
+footer .btn{background:#fff;color:var(--ink);border-color:#fff;align-self:flex-start}footer .btn:hover{background:#E2E8F0}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media (max-width:640px){.nav a.hide-s{display:none}.btn{white-space:normal;text-align:center}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="wrap">
+  <a class="brand" href="#top">Matheus Policarpo</a>
+  <nav class="nav" aria-label="Sections">
+   <a class="hide-s" href="#problem">Problem</a>
+   <a class="hide-s" href="#areas">Worker and Manager</a>
+   <a href="#prototype">Prototype</a>
+   <a class="btn" href="Matheus-Policarpo-Case-Study.pdf" download="Matheus-Policarpo-Case-Study.pdf">Download PDF</a>
+  </nav>
+ </div>
+</header>
+
+<main id="top">
+<section class="hero">
+ <div class="wrap">
+  <p class="eyebrow">Product design challenge | Foundey | December 2026</p>
+  <h1>One ordered queue for workers. One team view for managers.</h1>
+  <p class="lead">Workers could not tell what comes first, and managers could not tell who is stuck. I redesigned a fulfillment dashboard around that: each worker sees the next task and why it is next, and each manager sees every person on one row.</p>
+  <div class="cta">
+   <a class="btn blue" href="#prototype">Try the clickable prototype</a>
+   <a class="btn ghost" href="Matheus-Policarpo-Case-Study.pdf" download="Matheus-Policarpo-Case-Study.pdf">Download the case as PDF</a>
+   <a class="btn ghost" href="https://www.figma.com/design/gJogoLE5NhWlepG5p1X3KW/Foundey-challenge-%E2%80%94-Fulfillment-queue?node-id=0-1&amp;t=SCjggNtzOZm6FG9V-1" target="_blank" rel="noopener">Open in Figma</a>
+  </div>
+  <dl class="facts">
+   <div><dt>Role</dt><dd>Product designer, solo</dd></div>
+   <div><dt>Scope</dt><dd>Problem framing, flows, UI, prototype</dd></div>
+   <div><dt>Devices</dt><dd>Shared landscape tablet (workers), desktop (managers)</dd></div>
+   <div><dt>Data</dt><dd>All data on screens is example data</dd></div>
+  </dl>
+ </div>
+</section>
+
+<section class="s" id="problem">
+ <div class="wrap">
+  <div class="head"><p class="eyebrow">Context</p><h2>I treated it as a prioritization problem, not a dashboard problem</h2></div>
+  <div class="grid2">
+   <div class="card"><span class="k">How I read it</span><ul><li>Workers cannot tell what comes first.</li><li>Managers cannot tell who is stuck, or on what.</li><li>The fix is order and reasons, not more charts.</li></ul></div>
+   <div class="card"><span class="k">If nothing changes</span><ul><li>A time-critical order ships late because it was buried in noise.</li><li>This is a risk I design against, not a measured number.</li></ul></div>
+   <div class="card"><span class="k">Assumptions</span><ul><li>Shared landscape tablet, one person at a time, often with gloves (buttons are 48px or taller).</li><li>Each task has a deadline, a blocked state and the number of orders it blocks.</li><li>“Urgent” means overdue or due in 30 minutes or less.</li><li>Safety notices exist and each person confirms them. The brief does not mention this.</li></ul></div>
+  </div>
+  <div class="card read"><span class="k">My experience behind these choices</span><p>At Mercado Libre I worked on the app supermarket pickers use for instant delivery. On-site discovery with pickers and store leaders showed four failures slowing the operation. I chose inline warnings over blocking pop-ups because testing showed pop-ups slowed picking.</p></div>
+ </div>
+</section>
+
+<section class="s" id="areas">
+ <div class="wrap">
+  <div class="head"><p class="eyebrow">Two areas, two jobs</p><h2>Choose who you are looking at</h2><p class="lead">Blue is the Worker area. Violet is the Manager area. The colour appears only on these labels and cards, so you always know which context you are in.</p></div>
+  <div class="tabs" role="tablist" aria-label="Area">
+   <button class="tab" role="tab" id="tab-w" aria-controls="panel-w" aria-selected="true"><span class="dot" style="background:var(--worker)"></span>Worker</button>
+   <button class="tab" role="tab" id="tab-m" aria-controls="panel-m" aria-selected="false" tabindex="-1"><span class="dot" style="background:var(--manager)"></span>Manager</button>
+  </div>
+
+  <div class="panel w" id="panel-w" role="tabpanel" aria-labelledby="tab-w">
+   <span class="badge w"><span class="dot" style="background:var(--worker)"></span>Worker area | shared tablet</span>
+   <div class="block">
+    <h3>Problem and goal</h3>
+    <p class="read">A worker has seconds between tasks. The old screen made them sort the work in their heads. The goal: the next task is obvious, the reason is visible, and a problem reaches the manager without a phone call.</p>
+   </div>
+   <div class="block">
+    <h3>Flow and use cases</h3>
+    <div class="cols">
+     <div class="card"><span class="k">Main scenarios</span><ul><li>Read the safety notice, then start the task marked “Do this next”.</li><li>Finish it and the next one moves up.</li><li>Overdue work comes first, with the count in a red heading.</li><li>The queue clears: the screen shows what was done and what is waiting.</li><li>A manager moves a task over: the worker sees a note.</li></ul></div>
+     <div class="card"><span class="k">Edge cases</span><ul><li>“Can’t do this now” needs one reason. Without it, the screen says what to do.</li><li>A blocked task leaves the queue and comes back by itself. Undo is available for 7 seconds.</li><li>Switching user asks for a 4-digit PIN. A wrong PIN shows an error and clears the dots.</li><li>Many tasks due at once: start at the top, one at a time.</li></ul></div>
+    </div>
+   </div>
+   <div class="block">
+    <h3>Why I made these choices</h3>
+    <div class="cols">
+     <div class="card"><h3>Deadline first, reason on every task</h3><p>“Due 14:18 | Blocks 1 order” sits in bold on each task. When deadlines are within 15 minutes, the task blocking more orders goes first, unless that makes another task late.</p></div>
+     <div class="card"><h3>Actions in the same place, side by side</h3><p>“Can’t do this now” and “Start” stay on the right of the card, 200px wide and 48px tall, so a gloved thumb finds them every time.</p></div>
+     <div class="card"><h3>Blocked work leaves the queue</h3><p>It moves to “Waiting” with its reason and returns when the problem is fixed. The queue never fills with work nobody can do.</p></div>
+     <div class="card"><h3>One safety notice at a time</h3><p>A compact red band with a symbol, a label and a confirm link. Status never relies on colour alone, and the band does not compete with the main task.</p></div>
+     <div class="card"><h3>PIN instead of password</h3><p>A 4-digit PIN keeps switching fast on a shared tablet without leaving it open to anyone. Forgotten PINs are reset by a manager.</p></div>
+    </div>
+   </div>
+   <div class="block">
+    <h3>Screens</h3>
+    <div class="shots">
+     <figure><img src="./w-home.png" width="1024" height="768" loading="lazy" alt="Worker home: a compact safety notice, the Do this next card for Pack order P-881 with two buttons, and three tasks below."><figcaption>Home: safety notice, next task, what is coming.</figcaption></figure>
+     <figure><img src="./w-reason.png" width="1024" height="768" loading="lazy" alt="A dialog asking why the worker cannot do the task, with four reasons and an optional note."><figcaption>“Can’t do this now”: one reason, then Move to waiting.</figcaption></figure>
+     <figure><img src="./w-overdue.png" width="1024" height="768" loading="lazy" alt="Worker screen for a task moved by a manager, marked Overdue, with a note saying it moved from Alex M."><figcaption>A task moved by a manager, already overdue.</figcaption></figure>
+     <figure><img src="./w-clear.png" width="1024" height="768" loading="lazy" alt="Queue clear screen with a green check, shift totals, the last three finished tasks and a bar for two waiting tasks."><figcaption>Queue clear: totals, last done, waiting tasks.</figcaption></figure>
+    </div>
+   </div>
+   <div><button class="btn blue" type="button" data-open-proto="worker">Open the Worker prototype</button></div>
+  </div>
+
+  <div class="panel m" id="panel-m" role="tabpanel" aria-labelledby="tab-m" hidden>
+   <span class="badge m"><span class="dot" style="background:var(--manager)"></span>Manager area | desktop</span>
+   <div class="block">
+    <h3>Problem and goal</h3>
+    <p class="read">A manager cannot see who is stuck until someone says so. The goal: spot the people who need help in one glance, see what they are waiting on, and move a task without breaking the worker’s flow.</p>
+   </div>
+   <div class="block">
+    <h3>Flow and use cases</h3>
+    <div class="cols">
+     <div class="card"><span class="k">Main scenarios</span><ul><li>Open the team view: summary cards first, then one row per person.</li><li>Select a person to see their queue on the right.</li><li>Reassign a task that has not started, to someone with room.</li><li>Check what the worker will see before confirming.</li></ul></div>
+     <div class="card"><span class="k">Edge cases</span><ul><li>Tasks in progress or waiting have no Reassign button.</li><li>A person with no tasks shows “Nothing right now” and 0 urgent.</li><li>“Keep with Alex M.” closes the dialog and changes nothing.</li><li>The worker is always told about a move.</li></ul></div>
+    </div>
+   </div>
+   <div class="block">
+    <h3>Why I made these choices</h3>
+    <div class="cols">
+     <div class="card"><h3>One row per person</h3><p>Current task, number of tasks, urgent ones and what they wait on. People who need help sit at the top.</p></div>
+     <div class="card"><h3>Summary before detail</h3><p>Three cards (people who need help, urgent tasks, main blocker) answer “where do I look first?” before the table does.</p></div>
+     <div class="card"><h3>Reassign only what has not started</h3><p>Moving work someone already began wastes more time than it saves. The button appears only where it is safe.</p></div>
+     <div class="card"><h3>A dialog that shows the consequence</h3><p>The task, who has it now, who can take it (with their load) and the exact note the worker will see.</p></div>
+    </div>
+   </div>
+   <div class="block">
+    <h3>Screens</h3>
+    <div class="shots">
+     <figure><img src="./m-team.png" width="1280" height="800" loading="lazy" alt="Manager team view: three summary cards, a table with one row per person and the selected person's queue on the right."><figcaption>Team view with the selected person’s queue.</figcaption></figure>
+     <figure><img src="./m-reassign.png" width="1280" height="800" loading="lazy" alt="Reassign dialog with the task card, a list of people with their load, a preview of the worker note and two buttons."><figcaption>Reassign: task, new owner, and what they will see.</figcaption></figure>
+    </div>
+   </div>
+   <div><button class="btn" type="button" data-open-proto="manager" style="background:var(--manager);border-color:var(--manager)">Open the Manager prototype</button></div>
+  </div>
+ </div>
+</section>
+
+<section class="s" id="prototype">
+ <div class="wrap">
+  <div class="head"><p class="eyebrow">Clickable prototype</p><h2>Use it like the people it is for</h2><p class="lead">It runs the real flows with example data. A reassign in the Manager view shows up for Jordan in the Worker view.</p></div>
+  <div class="proto-bar">
+   <div class="seg" role="group" aria-label="Prototype area">
+    <button type="button" id="seg-w" aria-pressed="true"><span class="dot" style="background:var(--worker)"></span>Worker</button>
+    <button type="button" id="seg-m" aria-pressed="false"><span class="dot" style="background:var(--manager)"></span>Manager</button>
+   </div>
+   <div class="sp"></div>
+   <button class="btn ghost" type="button" id="restart">Restart flow</button>
+   <button class="btn ghost" type="button" id="full">Full screen</button>
+   <a class="btn ghost" id="newtab" href="prototype.html" target="_blank" rel="noopener">Open in a new tab</a>
+  </div>
+  <div class="frame" id="frame"><iframe id="proto" title="Dockline prototype" src="prototype.html" loading="lazy"></iframe></div>
+  <p class="note">On a phone, full screen or a new tab is easier. The prototype was designed for a tablet and a desktop.</p>
+  <div class="how">
+   <div class="card"><h3>Where to click</h3><ul class="list"><li>An <span class="amber" aria-hidden="true"></span> amber pulse marks the suggested next click. It disappears as you go.</li><li>Press <kbd>Esc</kbd> to close any dialog.</li><li>The PIN for switching user is 1234. Try 0000 to see the error.</li></ul></div>
+   <div class="card"><h3>Worker paths to test</h3><ul class="list"><li>I’ve read it, then Start, then Finish task.</li><li>Can’t do this now: confirm with no reason, then with one, then Undo.</li><li>Finish every task to reach the clear state, then See waiting tasks.</li><li>Name menu, Switch user, Jordan P., PIN.</li></ul></div>
+   <div class="card"><h3>Manager paths to test</h3><ul class="list"><li>Select each person in the table.</li><li>Reassign on Pack order P-874 to Jordan P.</li><li>Keep with Alex M. to cancel.</li><li>Then switch to Worker and sign in as Jordan.</li></ul></div>
+  </div>
+ </div>
+</section>
+
+<section class="s" id="synthesis">
+ <div class="wrap">
+  <div class="head"><p class="eyebrow">Product view</p><h2>What I would expect, what I gave up, what comes next</h2></div>
+  <div class="grid2">
+   <div class="card"><span class="k">Expected impact</span><ul><li>Fewer time-critical tasks finished after their deadline than today, if that data exists.</li><li>Blocked work reaches the manager when it happens, not at the end of the shift.</li><li>This is an expectation, not a measured result.</li></ul></div>
+   <div class="card"><span class="k">Trade-offs</span><ul><li>Speed over polish: I spent the craft on the screen workers use most.</li><li>A PIN is quick but weaker than a password.</li><li>Own visual style: I borrowed a common status pattern (colour, icon, text) and did not copy an existing console.</li></ul></div>
+   <div class="card"><span class="k">Left out on purpose</span><ul><li>A large wall screen: a different product.</li><li>Choosing a task from the queue: the worker follows the next one.</li><li>Passwords on the shared tablet.</li></ul></div>
+   <div class="card"><span class="k">Next steps</span><ul><li>Test with workers: do they understand why the first task is first?</li><li>Test with gloves, on a shared tablet.</li><li>Add estimated duration so the queue can break ties by blocked orders.</li></ul></div>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer id="contact">
+ <div class="wrap">
+  <h2>Let’s talk about this case</h2>
+  <div class="links">
+   <div><span>Figma</span><a href="https://www.figma.com/design/gJogoLE5NhWlepG5p1X3KW/Foundey-challenge-%E2%80%94-Fulfillment-queue?node-id=0-1&amp;t=SCjggNtzOZm6FG9V-1" target="_blank" rel="noopener">Foundey challenge, Fulfillment queue</a></div>
+   <div><span>Portfolio</span><a href="https://portfolio-mtpoli.vercel.app/" target="_blank" rel="noopener">portfolio-mtpoli.vercel.app</a></div>
+   <div><span>LinkedIn</span><a href="https://www.linkedin.com/in/mtpoli/" target="_blank" rel="noopener">linkedin.com/in/mtpoli</a></div>
+   <div><span>Email</span><a href="mailto:matheusloures@live.com">matheusloures@live.com</a></div>
+   <div><span>Phone</span><a href="tel:+5511999562221">+55 11 999562221</a></div>
+   <div><span>Location</span><p>São Paulo, SP</p></div>
+  </div>
+  <a class="btn" href="Matheus-Policarpo-Case-Study.pdf" download="Matheus-Policarpo-Case-Study.pdf">Download the case as PDF</a>
+ </div>
+</footer>
+
+<script>
+(function(){
+ var tabs=[['tab-w','panel-w'],['tab-m','panel-m']];
+ function showTab(i){tabs.forEach(function(t,j){var b=document.getElementById(t[0]),p=document.getElementById(t[1]);b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1;p.hidden=j!==i});}
+ tabs.forEach(function(t,i){var b=document.getElementById(t[0]);b.addEventListener('click',function(){showTab(i)});b.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var n=e.key==='ArrowRight'?(i+1)%2:(i+1)%2;showTab(n);document.getElementById(tabs[n][0]).focus()}})});
+ var ifr=document.getElementById('proto'),frame=document.getElementById('frame'),role='worker';
+ function setRole(r,reset){role=r;
+  document.getElementById('seg-w').setAttribute('aria-pressed',r==='worker');document.getElementById('seg-m').setAttribute('aria-pressed',r==='manager');
+  frame.classList.toggle('m',r==='manager');
+  var u='prototype.html?role='+r+(reset?'&reset=1':'');ifr.src=u;document.getElementById('newtab').href='prototype.html?role='+r;}
+ document.getElementById('seg-w').addEventListener('click',function(){setRole('worker',false)});
+ document.getElementById('seg-m').addEventListener('click',function(){setRole('manager',false)});
+ document.getElementById('restart').addEventListener('click',function(){setRole(role,true)});
+ document.getElementById('full').addEventListener('click',function(){var f=frame.requestFullscreen||frame.webkitRequestFullscreen;if(f){try{var p=f.call(frame);if(p&&p.catch)p.catch(function(){window.open('prototype.html?role='+role,'_blank')})}catch(e){window.open('prototype.html?role='+role,'_blank')}}else window.open('prototype.html?role='+role,'_blank')});
+ document.querySelectorAll('[data-open-proto]').forEach(function(b){b.addEventListener('click',function(){setRole(b.getAttribute('data-open-proto'),false);document.getElementById('prototype').scrollIntoView()})});
+})();
+</script>
+</body>
+</html>

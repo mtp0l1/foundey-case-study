@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dockline prototype</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{
+  --bg:#F1F3F8;--surface:#fff;--text:#111827;--muted:#4B5563;--border:#C9CED8;--divider:#E5E7EB;
+  --primary:#1D4ED8;--primary-press:#1A44BD;
+  --overdue-bg:#FDE4E4;--overdue:#9B1C1C;--urgent-bg:#FDECC4;--urgent:#6B3F00;
+  --wait-bg:#E8EAF2;--done:#14532D;--done-bg:#DCF3E3;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--r:12px;--rs:8px;
+  --font:'Public Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#E2E6EE;font-family:var(--font);color:var(--text);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #93B4FF;outline-offset:2px}
+#wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;background:var(--bg);overflow:hidden;transform-origin:center center;flex:none;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#stage.worker{width:1024px;height:768px}
+#stage.manager{width:1280px;height:800px}
+.app{position:absolute;inset:0;display:flex;flex-direction:column}
+.hdr{height:80px;flex:none;background:var(--surface);border-bottom:1px solid var(--divider);display:flex;align-items:center;gap:var(--s4);padding:0 var(--s5)}
+.sp{flex:1}
+.btn{height:48px;padding:0 var(--s5);border-radius:var(--rs);border:1px solid var(--primary);background:var(--primary);color:#fff;font-weight:600;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);white-space:nowrap}
+.btn:hover{background:var(--primary-press)}
+.btn.sec{background:var(--surface);color:var(--text);border-color:#4B5563}
+.btn.sec:hover{background:var(--bg)}
+.btn.txt{background:transparent;border-color:transparent;color:var(--primary);padding:0 var(--s4)}
+.btn.txt:hover{background:#E8EEFF}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.who{display:flex;align-items:center;gap:var(--s2);height:48px;padding:0 var(--s2);border:0;background:none;border-radius:var(--rs);font-weight:600;font-size:20px}
+.who:hover{background:var(--bg)}
+.av{width:40px;height:40px;border-radius:50%;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.bell{position:relative;width:48px;height:48px;border:0;background:none;border-radius:var(--rs);display:inline-flex;align-items:center;justify-content:center}
+.bell:hover{background:var(--bg)}
+.badge{position:absolute;top:2px;right:2px;min-width:22px;height:22px;border-radius:11px;background:var(--primary);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.main{flex:1;min-height:0;padding:var(--s4) var(--s5);display:flex;flex-direction:column;gap:var(--s4);overflow:hidden}
+.note{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s4);border-radius:var(--r);border:1px solid var(--overdue);background:var(--overdue-bg);color:var(--overdue)}
+.note .m{flex:1;display:flex;gap:var(--s3);align-items:baseline;min-width:0}
+.note b{font-size:16px;font-weight:600}.note span{font-size:20px;color:var(--text)}
+.note .btn.txt{color:var(--overdue);text-decoration:underline}
+.info{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r);border:1px solid var(--border);background:var(--surface)}
+.info .m{flex:1}.info b{display:block;font-size:14px;font-weight:600;color:var(--primary)}
+.hero{display:flex;align-items:center;gap:var(--s4);padding:var(--s4);border:2px solid var(--primary);border-radius:var(--r);background:var(--surface)}
+.hero .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s1)}
+.hero .k{font-size:20px;font-weight:600;color:var(--primary)}
+.hero h1{margin:0;font-size:32px;line-height:40px;font-weight:600}
+.hero .meta{font-size:20px;line-height:28px}
+.acts{display:flex;gap:var(--s4)}.acts .btn{width:200px}
+.lbl{font-size:16px;font-weight:500;color:var(--muted);margin:var(--s2) 0 calc(-1 * var(--s2)) 0}
+.list{border:1px solid var(--border);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.row{display:flex;align-items:center;gap:var(--s4);padding:var(--s3) var(--s4);min-height:72px;border-top:1px solid var(--divider)}
+.row:first-child{border-top:0}
+.row .n{flex:1;display:flex;align-items:center;gap:var(--s3);font-size:20px;font-weight:600;min-width:0}
+.row .r{text-align:right;font-size:14px;color:var(--muted)}.row .r b{display:block;font-size:16px;color:var(--text);font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:var(--s1);height:24px;padding:0 var(--s2);border-radius:12px;font-size:14px;font-weight:600}
+.chip.u{background:var(--urgent-bg);color:var(--urgent)}.chip.o{background:var(--overdue-bg);color:var(--overdue)}
+.bar{display:flex;align-items:center;gap:var(--s4);padding:var(--s4);border-radius:var(--r);background:var(--wait-bg)}
+.bar .ib{width:40px;height:40px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.bar .m{flex:1}.bar .m b{display:block;font-size:16px;font-weight:600}.bar .m span{font-size:14px;color:var(--muted)}
+.ovh{display:flex;align-items:center;gap:var(--s2);font-size:20px;font-weight:700}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;gap:var(--s3);padding-top:var(--s3);text-align:center}
+.center h1{margin:0;font-size:32px;line-height:40px;font-weight:600}
+.center p{margin:0;color:var(--muted);font-size:16px}
+.tot{display:flex;gap:var(--s5);align-items:center;margin:var(--s2) 0}
+.tot div{display:flex;flex-direction:column;align-items:center;gap:var(--s1)}.tot b{font-size:20px}.tot span{font-size:14px;color:var(--muted);font-weight:500}
+.tot i{width:1px;height:48px;background:var(--border)}
+.col{width:560px;display:flex;flex-direction:column;gap:var(--s3);text-align:left}
+.done-ic{width:24px;height:24px;flex:none}
+.scrim{position:absolute;inset:0;background:rgba(17,24,39,.5);display:flex;align-items:center;justify-content:center;z-index:5}
+.dlg{background:var(--surface);border-radius:var(--r);padding:var(--s5);width:640px;max-width:92%;display:flex;flex-direction:column;gap:var(--s3);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dlg h2{margin:0;font-size:20px;line-height:28px}
+.dlg .sub{margin:0;color:var(--muted);font-size:16px}
+.acts2{display:flex;justify-content:flex-end;gap:var(--s4);align-items:center}
+.opts{border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.opt{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:48px;padding:var(--s3) var(--s4);border:0;border-top:1px solid var(--divider);background:#fff;text-align:left;font-size:16px}
+.opt:first-child{border-top:0}.opt:hover{background:var(--bg)}
+.opt .rd{width:24px;height:24px;border-radius:50%;border:2px solid #6B7280;flex:none;display:flex;align-items:center;justify-content:center}
+.opt[aria-checked=true] .rd{border-color:var(--primary)}.opt[aria-checked=true] .rd:after{content:'';width:12px;height:12px;border-radius:50%;background:var(--primary)}
+.opt[aria-checked=true]{font-weight:600}
+.opt .x{margin-left:auto;font-size:14px;color:var(--muted);display:flex;gap:var(--s4)}
+.err{color:var(--overdue);font-size:14px;font-weight:600;margin:0}
+.fld{width:100%;height:48px;border:1px solid #4B5563;border-radius:var(--rs);padding:0 var(--s3);font:inherit;font-size:16px}
+.fl{font-size:14px;font-weight:600}
+.pins{display:flex;gap:var(--s4);justify-content:center;margin:var(--s1) 0}
+.pins i{width:16px;height:16px;border-radius:50%;border:2px solid #6B7280}.pins i.on{background:var(--text);border-color:var(--text)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2)}
+.pad button{height:48px;border:0;border-radius:var(--rs);background:var(--bg);font-size:20px;font-weight:500}
+.pad button:hover{background:#E3E7F0}
+.pad button.w{font-size:16px}
+.toast{position:absolute;left:50%;bottom:var(--s5);transform:translateX(-50%);background:#111827;color:#fff;border-radius:var(--rs);padding:var(--s3) var(--s4);display:flex;gap:var(--s4);align-items:center;font-size:16px;z-index:9;max-width:90%}
+.toast button{border:0;background:none;color:#9DBBFF;font-weight:600;font-size:16px;text-decoration:underline;padding:var(--s2)}
+.panel{position:absolute;top:80px;right:0;bottom:0;width:400px;background:var(--surface);border-left:1px solid var(--divider);padding:var(--s5);display:flex;flex-direction:column;gap:var(--s3);z-index:4;overflow:auto}
+.panel h2{margin:0;font-size:20px}
+.upd{padding:var(--s3) var(--s4);border:1px solid var(--border);border-radius:var(--r);display:flex;flex-direction:column;gap:var(--s1)}
+.upd b{font-size:14px;color:var(--primary);font-weight:600}.upd.s b{color:var(--overdue)}
+.menu{position:absolute;top:72px;left:var(--s4);background:#fff;border:1px solid var(--border);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.15);padding:var(--s2);z-index:6;display:flex;flex-direction:column;min-width:240px}
+.menu button{height:48px;border:0;background:none;text-align:left;padding:0 var(--s3);border-radius:var(--rs);font-size:16px}
+.menu button:hover{background:var(--bg)}
+/* manager */
+.mgr{display:flex;flex:1;min-height:0}
+.mgr .l{flex:1;padding:var(--s5);display:flex;flex-direction:column;gap:var(--s3);min-width:0}
+.mgr .r{width:480px;border-left:1px solid var(--divider);background:var(--surface);padding:var(--s4) var(--s5);display:flex;flex-direction:column;gap:var(--s3);overflow:hidden}
+.stats{display:flex;gap:var(--s4)}.stat{flex:1;background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:var(--s3) var(--s4);display:flex;flex-direction:column;gap:var(--s1)}
+.stat span{font-size:14px;color:var(--muted);font-weight:500}.stat b{font-size:20px}
+table{width:100%;border-collapse:collapse;background:#fff}
+.tbl{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;background:#fff}
+th{text-align:left;font-size:14px;font-weight:500;color:var(--muted);padding:0 var(--s4);height:52px}
+td{padding:0 var(--s4);height:64px;border-top:1px solid var(--divider);font-size:16px}
+tr.p{cursor:pointer}tr.p:hover td{background:#F7F8FB}tr.sel td{background:#DFE4EF}
+tr.p:focus-visible{outline:3px solid #93B4FF;outline-offset:-3px}
+.pn{display:flex;align-items:center;gap:var(--s3);font-weight:600}
+.q{border:1px solid var(--border);border-radius:var(--r);padding:var(--s3) var(--s4);display:flex;align-items:center;gap:var(--s3);min-height:72px}
+.q .t{flex:1;display:flex;flex-direction:column;gap:var(--s1)}.q .t b{font-size:16px;font-weight:600}.q .t span{font-size:14px;color:var(--muted);font-weight:500}
+.q .st{font-size:14px;color:var(--muted);font-weight:600}
+.hint{position:relative}
+.hint:after{content:'';position:absolute;inset:-6px;border-radius:14px;border:2px solid #F59E0B;pointer-events:none;animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{opacity:.9;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.hint:after{animation:none;opacity:.9}}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage" class="worker"><div class="app" id="app"></div></div></div>
+<script>
+(function(){
+var KEY='foundey-proto-v1';
+var params=new URLSearchParams(location.search);
+var role=params.get('role')==='manager'?'manager':'worker';
+var shared=load();
+function load(){try{return JSON.parse(sessionStorage.getItem(KEY))||{}}catch(e){return {}}}
+function save(){try{sessionStorage.setItem(KEY,JSON.stringify(shared))}catch(e){}}
+if(params.get('reset')){shared={};save();}
+var IC={
+ alert:'<svg class="done-ic" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#9B1C1C"/><rect x="9" y="5" width="2" height="7" rx="1" fill="#fff"/><circle cx="10" cy="14.5" r="1.25" fill="#fff"/></svg>',
+ clock:'<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="5.5"/><path d="M7 4v3.2l2 1.2"/></svg>',
+ bell:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 17h12l-1.5-2V10a4.5 4.5 0 0 0-9 0v5L6 17zM10 20h4"/></svg>',
+ chev:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+ pause:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>',
+ check:'<svg class="done-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#14532D"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ big:'<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="48" fill="#DCF3E3"/><circle cx="48" cy="48" r="32" fill="#14532D"/><path d="M36 49l8 8 16-17" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ chevr:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
+};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function plural(n,w){return n+' '+w+(n===1?'':'s')}
+function orders(n){return n+' order'+(n===1?'':'s')}
+/* ---------- worker state ---------- */
+var W;
+function freshW(){
+ return {user:'sam',screen:'home',notice:0,hint:'read',menu:false,sheet:null,reason:null,note:'',err:'',pin:'',pinFor:null,pinErr:'',updates:false,toast:null,gotIt:false,
+  q:{sam:[{id:'P-881',t:'Pack order P-881',due:'14:18',b:1,u:true},{id:'B-214',t:'Pick batch B-214',due:'14:25',b:12,u:true},{id:'R-12',t:'Restock bin R-12',due:'14:40',b:6},{id:'P-902',t:'Pack order P-902',due:'15:05',b:1}],jordan:[]},
+  wait:{sam:[{t:'Pack order P-840',why:'Out of stock',at:'13:40'},{t:'Restock bin R-30',why:'Label or address issue',at:'13:12'}],jordan:[]},
+  done:{sam:[{t:'Pack order P-858',at:'13:36'},{t:'Restock bin R-09',at:'13:21'},{t:'Pick batch B-201',at:'13:05'}],jordan:[]},
+  tasksDone:{sam:12,jordan:0},unblocked:{sam:24,jordan:0}};
+}
+var USERS={sam:{n:'Sam R.',i:'SR'},jordan:{n:'Jordan P.',i:'JP'},alex:{n:'Alex M.',i:'AM'}};
+function initW(){
+ W=freshW();
+ if(shared.moved){W.q.jordan=[{id:'P-874',t:'Pack order P-874',due:'13:54',b:2,over:true,moved:true}];}
+}
+/* ---------- manager state ---------- */
+var M;
+function initM(){
+ M={sel:'alex',dlg:null,to:'jordan',toast:null,moved:!!shared.moved,hint:'row'};
+}
+var PEOPLE={
+ alex:{n:'Alex M.',i:'AM',now:'Pick batch B-220',tasks:9,urg:4,wait:'1 | Out of stock'},
+ sam:{n:'Sam R.',i:'SR',now:'Pack order P-881',tasks:6,urg:2,wait:'2 | Stock, label'},
+ taylor:{n:'Taylor K.',i:'TK',now:'Restock bin R-12',tasks:4,urg:1,wait:'None'},
+ jordan:{n:'Jordan P.',i:'JP',now:'Nothing right now',tasks:0,urg:0,wait:'None'}
+};
+function mqueue(k){
+ var p=PEOPLE[k];
+ if(k==='alex'){
+  var items=[{t:'Pick batch B-220',m:'Due 14:19 | Blocks 12 orders',st:'In progress'}];
+  if(!M.moved)items.push({t:'Pack order P-874',m:'Overdue since 13:54 | Blocks 2 orders',re:true});
+  items.push({t:'Pack order P-890',m:'Due 14:25 | Blocks 1 order',re:true},{t:'Restock bin R-30',m:'Due 14:28 | Out of stock',st:'Waiting'});
+  return {items:items,more:M.moved?4:5};
+ }
+ if(k==='sam')return {items:[{t:'Pack order P-881',m:'Due 14:18 | Blocks 1 order',st:'Next'},{t:'Pick batch B-214',m:'Due 14:25 | Blocks 12 orders',re:true}],more:4};
+ if(k==='taylor')return {items:[{t:'Restock bin R-12',m:'Due 14:40 | Blocks 6 orders',st:'In progress'},{t:'Pack order P-933',m:'Due 14:55 | Blocks 1 order',re:true}],more:2};
+ return {items:M.moved?[{t:'Pack order P-874',m:'Overdue since 13:54 | Blocks 2 orders',st:'Not started'}]:[],more:0,empty:!M.moved};
+}
+function mrow(k){
+ var p=PEOPLE[k],tk=p.tasks,ur=p.urg,now=p.now;
+ if(M.moved){ if(k==='alex'){tk=8;ur=3;} if(k==='jordan'){tk=1;ur=1;now='Pack order P-874';} }
+ return {n:p.n,i:p.i,now:now,tasks:tk,urg:ur,wait:p.wait};
+}
+/* ---------- render ---------- */
+var app=document.getElementById('app'),stage=document.getElementById('stage');
+function render(){ role==='manager'?renderM():renderW(); fit(); }
+function hdrW(){
+ var u=USERS[W.user],badge=3;
+ return '<header class="hdr"><button class="who" data-a="menu" aria-haspopup="menu" aria-expanded="'+W.menu+'"><span class="av">'+u.i+'</span>'+esc(u.n)+IC.chev+'</button><div class="sp"></div><span style="font-weight:500">Now 14:00</span><button class="bell" data-a="updates" aria-label="Updates, '+badge+' new">'+IC.bell+'<span class="badge">'+badge+'</span></button></header>';
+}
+function row(t,due,b,chip){
+ return '<div class="row"><div class="n">'+esc(t)+(chip?'<span class="chip u">'+IC.clock+'Urgent</span>':'')+'</div><div class="r"><b>Due '+due+'</b>Blocks '+orders(b)+'</div></div>';
+}
+function hero(task,over){
+ var h=(W.hint==='start'||W.hint==='finish')?' hint':'';
+ return '<section class="hero" aria-label="Do this next"><div class="t"><div class="k">Do this next</div><h1>'+esc(task.t)+'</h1><div class="meta">'+(over?'<span class="chip o" style="margin-right:12px">'+IC.alert.replace('class="done-ic"','')+'Overdue</span>':'')+'Due '+task.due+' | Blocks '+orders(task.b)+'</div></div><div class="acts"><button class="btn sec" data-a="cant">Can’t do this now</button><button class="btn'+h+'" data-a="start">Start</button></div></section>';
+}
+function renderW(){
+ stage.className='worker';
+ var q=W.q[W.user],w=W.wait[W.user],h='',body='';
+ if(W.screen==='waiting'){
+  body='<div class="main"><div style="display:flex;align-items:center;gap:16px"><h1 style="margin:0;font-size:32px">Waiting tasks</h1><div class="sp"></div><button class="btn sec" data-a="back">Back to queue</button></div><p style="margin:0;color:var(--muted)">They come back to your queue when the problem is fixed.</p><div class="list">'+(w.length?w.map(function(x){return '<div class="row"><div class="n">'+esc(x.t)+'</div><div class="r"><b>'+esc(x.why)+'</b>Reported by you at '+x.at+'</div></div>'}).join(''):'<div class="row"><div class="n" style="font-weight:400;color:var(--muted)">Nothing is waiting.</div></div>')+'</div></div>';
+ } else if(W.screen==='progress'){
+  var c=W.cur;
+  body='<div class="main"><section class="hero" aria-label="In progress"><div class="t"><div class="k">In progress since 14:01</div><h1>'+esc(c.t)+'</h1><div class="meta">Due '+c.due+' | Blocks '+orders(c.b)+'</div></div><div class="acts"><button class="btn sec" data-a="cant">Can’t do this now</button><button class="btn'+(W.hint==='finish'?' hint':'')+'" data-a="finish">Finish task</button></div></section><div class="list">'+q.slice(1).map(function(x,i){return row(x.t,x.due,x.b,x.u)}).join('')+'</div></div>';
+ } else if(!q.length){
+  var d=W.done[W.user];
+  body='<div class="main"><div class="center">'+IC.big+'<h1>You cleared your queue</h1><p>New tasks show up here on their own.</p><div class="tot"><div><b>'+W.tasksDone[W.user]+'</b><span>tasks done this shift</span></div><i></i><div><b>'+W.unblocked[W.user]+'</b><span>orders unblocked</span></div></div>'
+  +'<div class="col"><div class="lbl" style="margin:0">Last done</div><div class="list">'+(d.length?d.slice(0,3).map(function(x){return '<div class="row">'+IC.check+'<div class="n">'+esc(x.t)+'</div><div class="r" style="font-size:16px">'+x.at+'</div></div>'}).join(''):'<div class="row"><div class="n" style="font-weight:400;color:var(--muted)">Nothing done yet.</div></div>')+'</div>'
+  +(w.length?'<div class="bar"><div class="ib">'+IC.pause+'</div><div class="m"><b>'+plural(w.length,'task')+' waiting on others</b><span>They come back to your queue when the problem is fixed.</span></div><button class="btn txt" data-a="waiting">See waiting tasks</button></div>':'')+'</div></div></div>';
+ } else {
+  var first=q[0],over=!!first.over,rest=q.slice(1);
+  var ov=q.filter(function(x){return x.over});
+  var notice=(W.notice<2&&W.user==='sam')?'<div class="note" role="alert">'+IC.alert.replace('class="done-ic"','style="width:24px;height:24px"')+'<div class="m"><b>Safety notice ('+(W.notice+1)+' of 2)</b><span>'+(W.notice===0?'Aisle 4 is closed. Use aisle 5.':'Forklifts are working in aisle 2. Stay on the walkway.')+'</span></div><button class="btn txt'+(W.hint==='read'?' hint':'')+'" data-a="read">I’ve read it</button></div>':'';
+  var moved=(W.user==='jordan'&&first.moved&&!W.gotIt)?'<div class="info"><div class="m"><b>New from your manager</b>Moved from Alex M. Alex has 4 urgent tasks.</div><button class="btn txt" data-a="gotit">Got it</button></div>':'';
+  var ovh=over?'<div class="ovh">'+IC.alert+plural(ov.length,'overdue task')+'</div>':'';
+  body='<div class="main">'+notice+moved+ovh+hero(first,over)+(rest.length?'<div class="lbl">'+(over?'Then':'Up next')+' ('+rest.length+')</div><div class="list">'+rest.map(function(x){return row(x.t,x.due,x.b,x.u)}).join('')+'</div>':'')+(w.length?'<div class="bar"><div class="ib">'+IC.pause+'</div><div class="m"><b>'+plural(w.length,'task')+' waiting on others</b><span>They come back to your queue when the problem is fixed.</span></div><button class="btn txt" data-a="waiting">See waiting tasks</button></div>':'')+'</div>';
+ }
+ var ov2='';
+ if(W.menu)ov2+='<div class="menu" role="menu"><button role="menuitem" data-a="switch">Switch user</button><button role="menuitem" data-a="menu">Close menu</button></div>';
+ if(W.updates)ov2+='<aside class="panel" aria-label="Updates"><div style="display:flex;align-items:center"><h2>Updates</h2><div class="sp"></div><button class="btn txt" data-a="updates">Close</button></div><div class="upd s"><b>Safety notice</b>Aisle 4 is closed. Use aisle 5.</div><div class="upd"><b>New from your manager</b>Pick batch B-214 moved up in your queue.</div><div class="upd"><b>Back in your queue</b>Pack order P-840 is back. The stock arrived.</div></aside>';
+ if(W.sheet==='reason')ov2+=reasonSheet();
+ if(W.sheet==='switch')ov2+='<div class="scrim"><div class="dlg" role="dialog" aria-modal="true" aria-label="Switch user"><h2>Who is using this tablet?</h2><p class="sub">Pick a name. You will enter a 4-digit PIN.</p><div class="opts">'+['jordan','alex'].map(function(k){return '<button class="opt" data-a="pickuser" data-k="'+k+'"><span class="av">'+USERS[k].i+'</span>'+USERS[k].n+'</button>'}).join('')+'</div><div class="acts2"><button class="btn txt" data-a="close">Stay as '+USERS[W.user].n+'</button></div></div></div>';
+ if(W.sheet==='pin'){var u=USERS[W.pinFor];ov2+='<div class="scrim"><div class="dlg" style="width:400px" role="dialog" aria-modal="true" aria-label="Enter PIN"><h2 style="text-align:center">Enter PIN for '+u.n+'</h2><p class="sub" style="text-align:center">4 digits. Ask '+u.n.split(' ')[0]+' to type it.</p><div class="pins" aria-label="'+W.pin.length+' of 4 digits">'+[0,1,2,3].map(function(i){return '<i class="'+(i<W.pin.length?'on':'')+'"></i>'}).join('')+'</div>'+(W.pinErr?'<p class="err" role="alert" style="text-align:center">'+esc(W.pinErr)+'</p>':'<p class="sub" style="text-align:center;font-size:12px;margin-top:-4px">Prototype PIN: 1234</p>')+'<div class="pad">'+[1,2,3,4,5,6,7,8,9].map(function(n){return '<button data-a="d" data-k="'+n+'">'+n+'</button>'}).join('')+'<span></span><button data-a="d" data-k="0">0</button><button class="w" data-a="del">Delete</button></div><div class="acts2" style="justify-content:space-between"><button class="btn txt" data-a="close">Stay as '+USERS[W.user].n+'</button><button class="btn txt" data-a="forgot">Forgot PIN?</button></div></div></div>';}
+ if(W.toast)ov2+='<div class="toast" role="status"><span>'+esc(W.toast.m)+'</span>'+(W.toast.undo?'<button data-a="undo">Undo</button>':'')+'</div>';
+ app.innerHTML=hdrW()+body+ov2;
+}
+function reasonSheet(){
+ var R=['Out of stock','Item damaged','Label or address issue','Other'];
+ return '<div class="scrim"><div class="dlg" role="dialog" aria-modal="true" aria-label="Why can’t you do this now?"><h2>Why can’t you do this now?</h2><p class="sub">Pick one reason. Your manager will see it.</p><div class="opts" role="radiogroup">'+R.map(function(r){return '<button class="opt" role="radio" aria-checked="'+(W.reason===r)+'" data-a="reason" data-k="'+esc(r)+'"><span class="rd"></span>'+esc(r)+'</button>'}).join('')+'</div>'+(W.err?'<p class="err" role="alert">'+esc(W.err)+'</p>':'')+'<label class="fl" for="note">Add a note (optional)</label><input id="note" class="fld" value="'+esc(W.note)+'" autocomplete="off"><div class="acts2"><button class="btn txt" data-a="close">Keep the task</button><button class="btn" data-a="confirm">Move to waiting</button></div></div></div>';
+}
+function renderM(){
+ stage.className='manager';
+ var keys=['alex','sam','taylor','jordan'],sel=M.sel,p=PEOPLE[sel],qq=mqueue(sel),mr=mrow(sel);
+ var hdr='<header class="hdr"><span class="av" style="background:var(--primary);color:#fff;border-radius:8px;width:32px;height:32px">D</span><b style="font-size:20px;margin-left:-8px">Dockline</b><span style="width:1px;height:24px;background:var(--border)"></span><span style="color:var(--muted)">Team now</span><div class="sp"></div><span style="font-weight:500">Now 14:00</span><span class="who" style="cursor:default"><span class="av">MG</span>Manager</span></header>';
+ var rows=keys.map(function(k){var r=mrow(k);return '<tr class="p'+(k===sel?' sel':'')+'" tabindex="0" data-a="sel" data-k="'+k+'" aria-selected="'+(k===sel)+'"><td><span class="pn"><span class="av">'+r.i+'</span>'+r.n+'</span></td><td>'+esc(r.now)+'</td><td>'+r.tasks+'</td><td>'+(r.urg?'<span class="chip u">'+IC.clock+r.urg+'</span>':'0')+'</td><td>'+esc(r.wait)+'</td><td>'+IC.chevr+'</td></tr>'}).join('');
+ var panel='<h2 style="margin:0;font-size:20px">'+esc(mr.n.replace(/\.$/,'').replace(/ [A-Z]$/,''))+'’s queue: '+plural(mr.tasks,'task')+'</h2>'+(qq.empty?'<div class="q"><div class="t"><b style="font-weight:400;color:var(--muted)">Nothing right now.</b></div></div>':qq.items.map(function(it){
+  var rbtn=it.re?'<button class="btn txt'+((M.hint==='reassign'&&it.t==='Pack order P-874')?' hint':'')+'" data-a="reassign" data-t="'+esc(it.t)+'" data-m="'+esc(it.m)+'">Reassign</button>':'<span class="st">'+esc(it.st||'')+'</span>';
+  return '<div class="q"><div class="t"><b>'+esc(it.t)+'</b><span>'+esc(it.m)+'</span></div>'+rbtn+'</div>';}).join(''))+(qq.more?'<div class="q" style="color:var(--muted)"><div class="t">'+qq.more+' more not started, due after 14:30</div></div>':'');
+ var main='<div class="mgr"><div class="l"><div class="stats"><div class="stat"><span>Need help</span><b>2 people</b></div><div class="stat"><span>Urgent tasks</span><b>'+(M.moved?6:7)+'</b></div><div class="stat"><span>Main blocker</span><b>Out of stock, 2 tasks</b></div></div><p style="margin:0;color:var(--muted)">People who need help are at the top. Select a person to see their queue.</p><div class="tbl"><table><thead><tr><th>Person</th><th>Doing now</th><th>Tasks</th><th>Urgent</th><th>Waiting on</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div><aside class="r" aria-label="Queue">'+panel+'</aside></div>';
+ var d='';
+ if(M.dlg){
+  var tos=[['jordan','Jordan P.','0 tasks','0 urgent'],['taylor','Taylor K.','4 tasks','1 urgent'],['sam','Sam R.','6 tasks','2 urgent']];
+  var first=PEOPLE[M.to].n.split(' ')[0];
+  d='<div class="scrim"><div class="dlg" role="dialog" aria-modal="true" aria-label="Reassign this task"><h2>Reassign this task</h2><div style="border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:4px"><b>'+esc(M.dlg.t)+'</b><span style="display:flex;gap:8px;align-items:center">'+(/Overdue/.test(M.dlg.m)?IC.alert.replace('class="done-ic"','style="width:20px;height:20px"')+'<span><span style="color:var(--overdue)">'+esc(M.dlg.m.split(' | ')[0])+'</span> | '+esc(M.dlg.m.split(' | ')[1]||'')+'</span>':esc(M.dlg.m))+'</span><span style="font-size:14px;color:var(--muted)">Now with Alex M.</span></div><div class="fl" style="color:var(--muted);font-weight:500">Move to</div><div class="opts" role="radiogroup">'+tos.map(function(t){return '<button class="opt" role="radio" aria-checked="'+(M.to===t[0])+'" data-a="to" data-k="'+t[0]+'"><span class="rd"></span>'+t[1]+'<span class="x"><span>'+t[2]+'</span><span>'+t[3]+'</span></span></button>'}).join('')+'</div><div style="background:var(--bg);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:4px"><span style="font-size:14px;color:var(--muted);font-weight:500">'+first+' will see</span><span>Moved from Alex M. Alex has 4 urgent tasks.</span></div><div class="acts2"><button class="btn txt" data-a="close">Keep with Alex M.</button><button class="btn'+(M.hint==='confirm'?' hint':'')+'" data-a="doreassign">Reassign to '+first+'</button></div></div></div>';
+ }
+ if(M.toast)d+='<div class="toast" role="status"><span>'+esc(M.toast)+'</span></div>';
+ app.innerHTML=hdr+main+d;
+}
+/* ---------- actions ---------- */
+var tt;
+function toast(o){W.toast=o;clearTimeout(tt);tt=setTimeout(function(){W.toast=null;render()},o.undo?7000:3500)}
+function adv(){var q=W.q[W.user];W.hint=W.notice<2&&W.user==='sam'?'read':'start';}
+document.addEventListener('click',function(e){
+ var el=e.target.closest('[data-a]');if(!el)return;
+ var a=el.getAttribute('data-a'),k=el.getAttribute('data-k');
+ if(role==='manager'){
+  if(a==='sel'){M.sel=k;M.hint=(k==='alex')?'reassign':null}
+  else if(a==='reassign'){M.dlg={t:el.getAttribute('data-t'),m:el.getAttribute('data-m')};M.to='jordan';M.hint='confirm'}
+  else if(a==='to'){M.to=k}
+  else if(a==='close'){M.dlg=null;M.hint='reassign'}
+  else if(a==='doreassign'){
+   var nm=PEOPLE[M.to].n;
+   if(M.to==='jordan'&&/P-874/.test(M.dlg.t)){shared.moved=true;save();M.moved=true}
+   M.dlg=null;M.hint=null;M.toast='Reassigned to '+nm.split(' ')[0]+'. They will see a note.';
+   clearTimeout(tt);tt=setTimeout(function(){M.toast=null;render()},4000);
+  }
+  render();return;
+ }
+ var q=W.q[W.user];
+ if(a==='read'){W.notice++;W.hint=W.notice<2?'read':'start'}
+ else if(a==='gotit'){W.gotIt=true;W.hint='start'}
+ else if(a==='start'){W.cur=q[0];W.screen='progress';W.hint='finish'}
+ else if(a==='finish'){var c=q.shift();W.done[W.user].unshift({t:c.t,at:'14:0'+(W.done[W.user].length%5+2)});W.tasksDone[W.user]++;W.unblocked[W.user]+=c.b;W.screen='home';W.hint='start';toast({m:'Done. '+c.t+' is complete.'});}
+ else if(a==='cant'){W.sheet='reason';W.reason=null;W.err='';W.note=''}
+ else if(a==='reason'){W.reason=k;W.err=''}
+ else if(a==='confirm'){
+  var inp=document.getElementById('note');if(inp)W.note=inp.value;
+  if(!W.reason){W.err='Pick one reason to continue.'}
+  else{var t=q.shift();W.wait[W.user].unshift({t:t.t,why:W.reason,at:'14:00'});W.last={t:t,i:0};W.sheet=null;W.screen='home';W.hint='start';toast({m:t.t+' moved to waiting.',undo:true})}}
+ else if(a==='undo'){if(W.last){W.wait[W.user].shift();q.unshift(W.last.t);W.last=null;W.toast=null}}
+ else if(a==='close'){W.sheet=null;W.pin='';W.pinErr=''}
+ else if(a==='waiting'){W.screen='waiting'}
+ else if(a==='back'){W.screen='home'}
+ else if(a==='menu'){W.menu=!W.menu}
+ else if(a==='switch'){W.menu=false;W.sheet='switch'}
+ else if(a==='pickuser'){if(k==='alex'){W.sheet=null;toast({m:'Alex is a manager. Use the Manager view in the toggle above.'})}else{W.pinFor=k;W.pin='';W.pinErr='';W.sheet='pin'}}
+ else if(a==='d'){if(W.pin.length<4){W.pin+=k;W.pinErr=''}if(W.pin.length===4){if(W.pin==='1234'){W.user=W.pinFor;W.sheet=null;W.pin='';W.screen='home';W.gotIt=false;W.hint=W.q[W.user].length?(W.q[W.user][0].moved?'gotit':'start'):null;W.cur=null;toast({m:'Switched to '+USERS[W.user].n+'.'})}else{W.pinErr='That PIN doesn’t match. Try again.';W.pin=''}}}
+ else if(a==='del'){W.pin=W.pin.slice(0,-1)}
+ else if(a==='forgot'){W.pinErr='Ask your manager to reset your PIN.'}
+ else if(a==='updates'){W.updates=!W.updates}
+ render();
+ if(a==='confirm'||a==='cant'){var n=document.getElementById('note');}
+});
+document.addEventListener('keydown',function(e){
+ if(e.key==='Escape'){if(role==='manager'){M.dlg=null}else{W.sheet=null;W.menu=false;W.updates=false;W.pin=''}render()}
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('tr[data-a]')){e.preventDefault();e.target.click()}
+});
+document.addEventListener('input',function(e){if(e.target.id==='note')W.note=e.target.value});
+/* ---------- fit ---------- */
+function fit(){
+ var w=stage.offsetWidth,h=stage.offsetHeight;
+ var s=Math.min(window.innerWidth/w,window.innerHeight/h);
+ stage.style.transform='scale('+s+')';
+ document.getElementById('wrap').style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center';
+}
+window.addEventListener('resize',fit);
+if(role==='manager')initM();else initW();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+render();
+})();
+</script>
+</body>
+</html>
