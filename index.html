@@ -241,7 +241,7 @@ footer .btn{background:var(--w);border-color:var(--w);color:var(--ink);align-sel
  document.getElementById('restart').addEventListener('click',function(){setRole(role,true)});
  document.getElementById('full').addEventListener('click',function(){
   var f=frame.requestFullscreen||frame.webkitRequestFullscreen,open=function(){window.open('prototype.html?role='+role,'_blank')};
-  if(!f)return open();try{var p=f.call(frame);if(p&&p.catch)p.catch(open)}catch(e){open()}
+  if(!f)return open();try{var p=f.call(frame);if(p&&p.catch)p.catch(open)}catch(e){return open()}setTimeout(function(){if(!document.fullscreenElement&&!document.webkitFullscreenElement)open()},500);
  });
 })();
 </script>
